@@ -1,0 +1,73 @@
+# Docker Compose for local development
+# Default (PHP backend + MongoDB): docker compose up --build
+# Node.js backend + MongoDB:       docker compose --profile node up --build backend-node mongo
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: pmml-hospital-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pmml-hospital-backend
+    ports:
+      - "8000:8000"   # REST API
+      - "8001:8001"   # WebSocket
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=pmml_hospital
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-change-me-in-production}
+      - JWT_EXPIRY=86400
+      - APP_URL=http://localhost:8000
+      - WS_PORT=8001
+      - WS_TCP_PORT=8002
+      - WS_INTERNAL_HOST=127.0.0.1
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+      - UPLOAD_PATH=./uploads/certs/
+    volumes:
+      - uploads_data:/app/uploads/certs
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend-node:
+    profiles: ["node"]
+    build:
+      context: ./backend-node
+      dockerfile: Dockerfile
+    container_name: pmml-hospital-backend-node
+    ports:
+      - "8000:8000"   # REST API + WS
+      - "8001:8001"   # Dedicated WS port
+    environment:
+      - PORT=8000
+      - WS_PORT=8001
+      - MONGO_URI=mongodb://mongo:27017/pmml_hospital
+      - MONGO_DB=pmml_hospital
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-change-me-in-production}
+      - JWT_EXPIRY=86400
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+      - UPLOAD_PATH=./uploads/certs/
+    volumes:
+      - uploads_data:/app/uploads/certs
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  uploads_data:
