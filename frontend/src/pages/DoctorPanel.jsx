@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext, useCallback } from "react";
+import { ArrowRight, CheckCircle2, Eye, FileUp, RefreshCw, Stethoscope } from "lucide-react";
 import { AppContext } from "../context/appContextValue.js";
 import { useWebSocket } from "../hooks/useWebSocket.js";
 import QueueCard from "../components/QueueCard.jsx";
@@ -7,9 +8,9 @@ import * as api from "../api/index.js";
 const STATUSES = ["on_duty", "off_duty", "in_consultation"];
 
 const statusConfig = {
-  on_duty:         { bg: "#f0fff4", color: "#276749", label: "On Duty" },
-  off_duty:        { bg: "#fff5f5", color: "#c53030", label: "Off Duty" },
-  in_consultation: { bg: "#fefcbf", color: "#744210", label: "In Consultation" },
+  on_duty:         { bg: "var(--emerald-50)", color: "var(--emerald-700)", label: "On Duty" },
+  off_duty:        { bg: "var(--rose-50)", color: "var(--rose-700)", label: "Off Duty" },
+  in_consultation: { bg: "var(--amber-50)", color: "var(--amber-700)", label: "In Consultation" },
 };
 
 export default function DoctorPanel() {
@@ -21,11 +22,9 @@ export default function DoctorPanel() {
   const [toast, setToast] = useState(null);
   const [statusLoading, setStatusLoading] = useState(false);
 
-  // Consultation notes for current patient
   const [notes, setNotes] = useState("");
   const [prescription, setPrescription] = useState("");
 
-  // Certificate upload
   const [certFile, setCertFile] = useState(null);
   const [certLoading, setCertLoading] = useState(false);
   const [certError, setCertError] = useState(null);
@@ -55,10 +54,7 @@ export default function DoctorPanel() {
       const allDocs = data.doctors || [];
       const mine = allDocs.find((d) => d.user_id === user._id);
       setMyDoctor(mine || null);
-
-      if (mine) {
-        await refreshQueue(mine._id);
-      }
+      if (mine) await refreshQueue(mine._id);
     } catch (err) {
       console.error(err);
     } finally {
@@ -106,7 +102,6 @@ export default function DoctorPanel() {
     }
   }, [connected, token, send]);
 
-  // Polling fallback when WS is unavailable
   useEffect(() => {
     if (connected || !myDoctor?._id) return;
     const timer = setInterval(() => refreshQueue(myDoctor._id), 15000);
@@ -181,15 +176,6 @@ export default function DoctorPanel() {
     }
   };
 
-  const cardStyle = {
-    background: "#fff",
-    border: "1px solid #e2e8f0",
-    borderRadius: "12px",
-    padding: "24px",
-    marginBottom: "20px",
-    boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-  };
-
   const queueList = queue?.queue_list || [];
   const waitingList = queueList.filter((item) => item.status === "waiting");
   const currentPos = queue?.current_position || 0;
@@ -197,15 +183,15 @@ export default function DoctorPanel() {
 
   if (loading) {
     return (
-      <div style={{ padding: "40px 24px", textAlign: "center", color: "#718096" }}>
-        Loading your panel...
+      <div className="page-shell-narrow" style={{ textAlign: "center", color: "var(--ink-500)" }}>
+        Loading your clinical panel...
       </div>
     );
   }
 
   if (!myDoctor) {
     return (
-      <div style={{ padding: "40px 24px", textAlign: "center", color: "#718096" }}>
+      <div className="page-shell-narrow" style={{ textAlign: "center", color: "var(--ink-500)" }}>
         Doctor profile not found. Please contact the admin.
       </div>
     );
@@ -214,184 +200,171 @@ export default function DoctorPanel() {
   const status = statusConfig[myDoctor.status] || statusConfig.off_duty;
 
   return (
-    <div style={{ padding: "28px 24px", maxWidth: "880px", margin: "0 auto" }}>
-      {toast && (
-        <div
-          style={{
-            position: "fixed",
-            top: "72px",
-            right: "24px",
-            background: "#1e3a5f",
-            color: "#fff",
-            padding: "14px 20px",
-            borderRadius: "10px",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
-            zIndex: 999,
-            fontSize: "14px",
-          }}
-        >
-          {toast}
-        </div>
-      )}
+    <div className="page-shell-narrow">
+      {toast && <div className="toast-banner">{toast}</div>}
 
-      <div style={cardStyle}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px" }}>
-          <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+      {/* Profile & Duty Header */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "18px" }}>
+          <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
             <div
               style={{
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                background: "#1e3a5f",
+                width: "54px",
+                height: "54px",
+                borderRadius: "14px",
+                background: "linear-gradient(135deg, var(--brand-900), var(--brand-600))",
                 color: "#fff",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "22px",
-                fontWeight: 700,
+                fontSize: "20px",
+                fontWeight: 800,
               }}
             >
-              {myDoctor.name?.charAt(0)}
+              <Stethoscope size={24} />
             </div>
             <div>
-              <h1 style={{ fontSize: "20px", fontWeight: 700, color: "#1a202c" }}>{myDoctor.name}</h1>
-              <p style={{ color: "#718096", fontSize: "13px" }}>
+              <h1 style={{ fontSize: "21px", fontWeight: 800, color: "var(--ink-900)" }}>{myDoctor.name}</h1>
+              <p style={{ color: "var(--ink-500)", fontSize: "13.5px" }}>
                 {myDoctor.specialization} &nbsp;·&nbsp; {myDoctor.department}
               </p>
-              <span
-                style={{
-                  display: "inline-block",
-                  marginTop: "6px",
-                  background: status.bg,
-                  color: status.color,
-                  padding: "3px 12px",
-                  borderRadius: "14px",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                }}
-              >
-                {status.label}
-              </span>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "6px" }}>
+                <span className="badge" style={{ background: status.bg, color: status.color }}>
+                  {status.label}
+                </span>
+                <span className={`live-pill ${connected ? "" : "polling"}`}>
+                  {connected ? (
+                    <>
+                      <span className="live-dot" /> Live
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size={11} /> Auto-sync
+                    </>
+                  )}
+                </span>
+              </div>
             </div>
           </div>
 
           <div>
-            <p style={{ fontSize: "12px", fontWeight: 600, color: "#718096", marginBottom: "6px" }}>
-              Change Status · {connected ? "🟢 Live" : "🔄 Auto-refresh"}
-            </p>
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              {STATUSES.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => handleStatusChange(s)}
-                  disabled={statusLoading || myDoctor.status === s}
-                  style={{
-                    background: myDoctor.status === s ? statusConfig[s].bg : "#edf2f7",
-                    color: myDoctor.status === s ? statusConfig[s].color : "#4a5568",
-                    border: myDoctor.status === s ? `1px solid ${statusConfig[s].color}` : "1px solid #e2e8f0",
-                    borderRadius: "6px",
-                    padding: "6px 12px",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    cursor: myDoctor.status === s ? "default" : "pointer",
-                  }}
-                >
-                  {s.replace(/_/g, " ")}
-                </button>
-              ))}
+            <p className="field-label">Duty Status</p>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              {STATUSES.map((s) => {
+                const active = myDoctor.status === s;
+                return (
+                  <button
+                    key={s}
+                    onClick={() => handleStatusChange(s)}
+                    disabled={statusLoading || active}
+                    className="btn btn-sm"
+                    style={{
+                      background: active ? statusConfig[s].bg : "var(--bg-muted)",
+                      color: active ? statusConfig[s].color : "var(--ink-500)",
+                      borderColor: active ? statusConfig[s].color : "var(--border)",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {s.replace(/_/g, " ")}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Current Patient Card */}
+      {/* Active Patient Consultation Desk */}
       {currentEntry ? (
-        <div style={{ ...cardStyle, borderLeft: "4px solid #38a169" }}>
-          <h2 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "10px", color: "#1a202c" }}>
-            Currently In Consultation — Token #{currentEntry.appointment_number}
-          </h2>
-          <div style={{ fontSize: "14px", color: "#2d3748", marginBottom: "12px" }}>
+        <div
+          className="card"
+          style={{ borderLeft: "4px solid var(--emerald-600)", background: "#fcfffe" }}
+        >
+          <div className="card-header">
+            <h2 className="card-title">
+              <CheckCircle2 size={18} color="var(--emerald-600)" />
+              In Consultation — Token #{currentEntry.appointment_number}
+            </h2>
+            <span className="badge" style={{ background: "var(--emerald-50)", color: "var(--emerald-700)" }}>
+              Active
+            </span>
+          </div>
+
+          <div style={{ fontSize: "14px", color: "var(--ink-700)", marginBottom: "14px", display: "flex", flexDirection: "column", gap: "4px" }}>
             <div>
               <strong>Patient:</strong> {currentEntry.patient_name}
               {currentEntry.patient_phone ? ` (${currentEntry.patient_phone})` : ""}
             </div>
-            <div style={{ marginTop: "4px" }}>
-              <strong>Problem:</strong> {currentEntry.problem_description}
+            <div>
+              <strong>Symptoms:</strong> {currentEntry.problem_description}
             </div>
           </div>
 
-          <div style={{ display: "grid", gap: "10px", marginBottom: "14px" }}>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              placeholder="Consultation notes (optional)..."
-              style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "8px 10px", fontSize: "13px" }}
-            />
-            <textarea
-              value={prescription}
-              onChange={(e) => setPrescription(e.target.value)}
-              rows={2}
-              placeholder="Prescription / advice (optional)..."
-              style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "8px 10px", fontSize: "13px" }}
-            />
+          <div className="form-grid-2" style={{ marginBottom: "14px" }}>
+            <div>
+              <label className="field-label">Consultation Notes</label>
+              <textarea
+                className="textarea"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                placeholder="Clinical observations..."
+              />
+            </div>
+            <div>
+              <label className="field-label">Prescription / Advice</label>
+              <textarea
+                className="textarea"
+                value={prescription}
+                onChange={(e) => setPrescription(e.target.value)}
+                rows={2}
+                placeholder="Medications & follow-up..."
+              />
+            </div>
           </div>
 
-          <button
-            onClick={handleNext}
-            style={{
-              background: "#38a169",
-              color: "#fff",
-              border: "none",
-              borderRadius: "7px",
-              padding: "10px 20px",
-              fontWeight: 600,
-              fontSize: "14px",
-            }}
-          >
-            {waitingList.length > 0 ? "Complete & Call Next Patient →" : "Complete Consultation"}
+          <button className="btn btn-emerald btn-lg" onClick={handleNext}>
+            {waitingList.length > 0 ? "Complete & Call Next Patient" : "Complete Consultation"}{" "}
+            <ArrowRight size={16} />
           </button>
         </div>
       ) : (
         waitingList.length > 0 && (
-          <div style={{ ...cardStyle, borderLeft: "4px solid #3b82f6", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+          <div
+            className="card"
+            style={{
+              borderLeft: "4px solid var(--brand-600)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}
+          >
             <div>
-              <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#1a202c" }}>
-                Ready to Start Queue
-              </h2>
-              <p style={{ fontSize: "13px", color: "#718096", marginTop: "2px" }}>
-                {waitingList[0].patient_name} is waiting at position #1.
+              <h2 className="card-title">Ready to Start Queue</h2>
+              <p style={{ fontSize: "13.5px", color: "var(--ink-500)", marginTop: "3px" }}>
+                <strong>{waitingList[0].patient_name}</strong> is waiting at position #1.
               </p>
             </div>
-            <button
-              onClick={handleNext}
-              style={{
-                background: "#1e3a5f",
-                color: "#fff",
-                border: "none",
-                borderRadius: "7px",
-                padding: "10px 20px",
-                fontWeight: 600,
-                fontSize: "14px",
-              }}
-            >
+            <button className="btn btn-primary btn-lg" onClick={handleNext}>
               Call First Patient →
             </button>
           </div>
         )
       )}
 
-      {/* Live Queue */}
-      <div style={cardStyle}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-          <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#1a202c" }}>My Queue Today ({today})</h2>
-          <span style={{ fontSize: "13px", color: "#718096" }}>
-            {waitingList.length} waiting &nbsp;·&nbsp; Current Token: #{currentPos}
+      {/* Waiting Queue */}
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title">My Queue Today ({today})</h2>
+          <span className="tabular" style={{ fontSize: "13px", color: "var(--ink-500)" }}>
+            <strong>{waitingList.length}</strong> waiting &nbsp;·&nbsp; Current Token: <strong>#{currentPos}</strong>
           </span>
         </div>
 
         {waitingList.length === 0 ? (
-          <p style={{ color: "#a0aec0", fontSize: "14px" }}>No patients waiting.</p>
+          <p style={{ color: "var(--ink-400)", fontSize: "13.5px" }}>No patients waiting.</p>
         ) : (
           waitingList.map((item) => (
             <QueueCard
@@ -412,50 +385,45 @@ export default function DoctorPanel() {
         )}
       </div>
 
-      {/* Certificate Upload */}
-      <div style={cardStyle}>
-        <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#1a202c", marginBottom: "14px" }}>
-          Upload Degree Certificate
-        </h2>
+      {/* Degree Certificates */}
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title">
+            <FileUp size={17} color="var(--brand-600)" /> Degree Certificates
+          </h2>
+        </div>
+
         <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
           <input
+            className="input"
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             onChange={(e) => {
               setCertFile(e.target.files[0] || null);
               setCertError(null);
             }}
-            style={{ flex: 1, fontSize: "14px" }}
+            style={{ flex: 1 }}
           />
           <button
+            className="btn btn-primary"
             onClick={handleCertUpload}
             disabled={!certFile || certLoading}
-            style={{
-              background: !certFile || certLoading ? "#a0aec0" : "#1e3a5f",
-              color: "#fff",
-              border: "none",
-              borderRadius: "7px",
-              padding: "10px 20px",
-              fontWeight: 600,
-              fontSize: "13px",
-              cursor: !certFile || certLoading ? "not-allowed" : "pointer",
-            }}
           >
             {certLoading ? "Uploading..." : "Upload"}
           </button>
         </div>
+
         {certError && (
-          <p style={{ color: "#e53e3e", fontSize: "13px", marginTop: "8px" }}>{certError}</p>
+          <div className="alert-error" style={{ marginTop: "10px" }}>
+            {certError}
+          </div>
         )}
-        <p style={{ fontSize: "12px", color: "#a0aec0", marginTop: "8px" }}>
+        <p style={{ fontSize: "12px", color: "var(--ink-400)", marginTop: "8px" }}>
           Accepted formats: PDF, JPG, PNG (max 5 MB). Admin will verify after upload.
         </p>
 
         {myDoctor.certificates?.length > 0 && (
-          <div style={{ marginTop: "16px" }}>
-            <p style={{ fontSize: "12px", fontWeight: 600, color: "#718096", marginBottom: "8px" }}>
-              Uploaded Certificates
-            </p>
+          <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "8px" }}>
             {myDoctor.certificates.map((cert, i) => (
               <div
                 key={i}
@@ -463,31 +431,26 @@ export default function DoctorPanel() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  background: "#f7fafc",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "7px",
-                  padding: "9px 14px",
-                  marginBottom: "6px",
+                  background: "var(--bg-subtle)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "10px 14px",
                   fontSize: "13px",
                 }}
               >
-                <span>{cert.original_name}</span>
+                <span style={{ fontWeight: 500 }}>{cert.original_name}</span>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <button
-                    onClick={() => handleViewCert(cert.filename)}
+                  <button className="btn btn-ghost btn-sm" onClick={() => handleViewCert(cert.filename)}>
+                    <Eye size={13} /> View
+                  </button>
+                  <span
+                    className="badge"
                     style={{
-                      background: "#edf2f7",
-                      color: "#2d3748",
-                      border: "none",
-                      borderRadius: "5px",
-                      padding: "3px 10px",
-                      fontSize: "12px",
+                      background: cert.verified ? "var(--emerald-50)" : "var(--amber-50)",
+                      color: cert.verified ? "var(--emerald-700)" : "var(--amber-700)",
                     }}
                   >
-                    View
-                  </button>
-                  <span style={{ color: cert.verified ? "#276749" : "#c05621", fontWeight: 600 }}>
-                    {cert.verified ? "✓ Verified" : "Pending Verification"}
+                    {cert.verified ? "✓ Verified" : "Pending"}
                   </span>
                 </div>
               </div>

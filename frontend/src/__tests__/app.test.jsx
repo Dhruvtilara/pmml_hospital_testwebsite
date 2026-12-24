@@ -15,7 +15,7 @@ describe("PMML Hospital Frontend", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders PMML Hospital Landing page at root when logged out", () => {
+  it("renders PMML Hospital Landing page with live OPD preview at root when logged out", () => {
     window.history.pushState({}, "", "/");
     render(
       <AppProvider>
@@ -24,9 +24,11 @@ describe("PMML Hospital Frontend", () => {
     );
 
     expect(screen.getByText(/Welcome to PMML Hospital/i)).toBeInTheDocument();
+    expect(screen.getByText(/OPD Live Board/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Get Started/i })).toBeInTheDocument();
   });
 
-  it("handles corrupted localStorage safely without crashing AppProvider", () => {
+  it("handles corrupted localStorage safely and supports quick-fill demo accounts on /auth", () => {
     localStorage.setItem("pmml_user", "{broken-json");
     window.history.pushState({}, "", "/auth");
     render(
@@ -35,7 +37,9 @@ describe("PMML Hospital Frontend", () => {
       </AppProvider>
     );
 
-    expect(screen.getByText(/PMML Hospital/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /PMML Hospital/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Patient" }));
+    expect(screen.getByPlaceholderText(/you@pmml\.local/i)).toHaveValue("patient1@pmml.local");
     expect(screen.getByRole("button", { name: /Sign In/i })).toBeInTheDocument();
   });
 
@@ -139,6 +143,6 @@ describe("PMML Hospital Frontend", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Call First Patient/i })).toBeInTheDocument();
     });
-    expect(screen.getByText("Rahul Mehta")).toBeInTheDocument();
+    expect(screen.getAllByText(/Rahul Mehta/i).length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -1,18 +1,28 @@
 import { useState, useEffect, useContext, useCallback } from "react";
+import {
+  Bell,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Plus,
+  RefreshCw,
+  Stethoscope,
+} from "lucide-react";
 import { AppContext } from "../context/appContextValue.js";
 import { useWebSocket } from "../hooks/useWebSocket.js";
 import Modal from "../components/Modal.jsx";
 import * as api from "../api/index.js";
 
 const statusBadge = {
-  pending:         { bg: "#ebf8ff", color: "#2b6cb0", label: "Pending" },
-  confirmed:       { bg: "#f0fff4", color: "#276749", label: "Confirmed" },
-  in_queue:        { bg: "#fefcbf", color: "#744210", label: "In Queue" },
-  in_consultation: { bg: "#c6f6d5", color: "#22543d", label: "With Doctor Now" },
-  skipped:         { bg: "#fff5f5", color: "#c53030", label: "Skipped" },
-  completed:       { bg: "#edf2f7", color: "#2d3748", label: "Completed" },
-  cancelled:       { bg: "#fff5f5", color: "#c53030", label: "Cancelled" },
-  rescheduled:     { bg: "#faf5ff", color: "#553c9a", label: "Rescheduled" },
+  pending:         { bg: "var(--brand-50)", color: "var(--brand-800)", label: "Pending" },
+  confirmed:       { bg: "var(--emerald-50)", color: "var(--emerald-700)", label: "Confirmed" },
+  in_queue:        { bg: "var(--amber-50)", color: "var(--amber-700)", label: "In Queue" },
+  in_consultation: { bg: "var(--emerald-100)", color: "var(--emerald-700)", label: "With Doctor Now" },
+  skipped:         { bg: "var(--rose-50)", color: "var(--rose-700)", label: "Skipped" },
+  completed:       { bg: "var(--bg-muted)", color: "var(--ink-700)", label: "Completed" },
+  cancelled:       { bg: "var(--rose-50)", color: "var(--rose-700)", label: "Cancelled" },
+  rescheduled:     { bg: "#f3e8ff", color: "#6b21a8", label: "Rescheduled" },
 };
 
 function positionHint(pos) {
@@ -27,7 +37,7 @@ const WS_MESSAGES = {
     msg.position === 1
       ? "You are next!"
       : `${msg.position} patients ahead — ${positionHint(msg.position)}`,
-  "queue.your_turn": (msg) => msg.message || "🔔 It's your turn — go to the doctor now!",
+  "queue.your_turn": (msg) => msg.message || "It's your turn — proceed to the doctor now!",
   "queue.skipped": (msg) => msg.message || "You were skipped. Please contact the front desk.",
   "queue.cancelled": (msg) => msg.message || "Your appointment was cancelled.",
 };
@@ -42,12 +52,10 @@ export default function PatientDashboard() {
   const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState(null);
 
-  // Modals
   const [bookOpen, setBookOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  // Booking form
   const [bookForm, setBookForm] = useState({
     doctor_id: "",
     problem_description: "",
@@ -57,7 +65,6 @@ export default function PatientDashboard() {
   const [bookLoading, setBookLoading] = useState(false);
   const [bookError, setBookError] = useState(null);
 
-  // Reschedule form
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [rescheduleForm, setRescheduleForm] = useState({
     new_date: "",
@@ -145,7 +152,6 @@ export default function PatientDashboard() {
       ["pending", "confirmed", "in_queue", "in_consultation"].includes(a.status)
   );
 
-  // WebSocket
   const handleWsMessage = useCallback(
     (msg) => {
       const builder = WS_MESSAGES[msg.event];
@@ -167,14 +173,12 @@ export default function PatientDashboard() {
 
   const { send, connected } = useWebSocket(handleWsMessage);
 
-  // Subscribe whenever socket connects or active appointment changes
   useEffect(() => {
     if (connected && activeAppt?._id && token) {
       send({ event: "subscribe", appointment_id: activeAppt._id, token });
     }
   }, [connected, activeAppt?._id, token, send]);
 
-  // Polling fallback when WS is disconnected (e.g. Render free tier)
   useEffect(() => {
     if (connected || !activeAppt) return;
     const timer = setInterval(fetchAppointments, 15000);
@@ -194,7 +198,7 @@ export default function PatientDashboard() {
     try {
       await api.updateAppointmentStatus(apptId, "confirmed", token);
       fetchAppointments();
-      showToast("Appointment confirmed!");
+      showToast("Appointment arrival confirmed.");
     } catch (err) {
       showToast(err?.error || "Could not confirm.");
     }
@@ -246,7 +250,7 @@ export default function PatientDashboard() {
         time_slot: { start: "09:00", end: "09:30" },
       });
       fetchAppointments();
-      showToast("Appointment booked!");
+      showToast("Appointment booked successfully.");
     } catch (err) {
       setBookError(err?.error || "Booking failed. No available doctor may be found.");
     } finally {
@@ -277,7 +281,7 @@ export default function PatientDashboard() {
       setRescheduleOpen(false);
       setRescheduleTarget(null);
       fetchAppointments();
-      showToast("Appointment rescheduled!");
+      showToast("Appointment rescheduled.");
     } catch (err) {
       setRescheduleError(err?.error || "Reschedule failed.");
     } finally {
@@ -285,148 +289,118 @@ export default function PatientDashboard() {
     }
   };
 
-  const pageStyle = { padding: "28px 24px", maxWidth: "880px", margin: "0 auto" };
-  const cardStyle = {
-    background: "#fff",
-    border: "1px solid #e2e8f0",
-    borderRadius: "12px",
-    padding: "24px",
-    marginBottom: "20px",
-    boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-  };
-
   const selectedDoc = doctors.find((d) => d._id === bookForm.doctor_id);
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <div style={pageStyle}>
-      {toast && (
-        <div
-          style={{
-            position: "fixed",
-            top: "72px",
-            right: "24px",
-            background: "#1e3a5f",
-            color: "#fff",
-            padding: "14px 20px",
-            borderRadius: "10px",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
-            zIndex: 999,
-            maxWidth: "340px",
-            fontSize: "14px",
-          }}
-        >
-          {toast}
-        </div>
-      )}
+    <div className="page-shell-narrow">
+      {toast && <div className="toast-banner">{toast}</div>}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "12px" }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: "24px", fontWeight: 700, color: "#1a202c" }}>
-            Welcome, {user.name}
-          </h1>
-          <p style={{ color: "#718096", fontSize: "13px", marginTop: "2px" }}>
-            {today} · {connected ? "🟢 Live updates active" : "🔄 Auto-refreshing"}
-          </p>
+          <h1 className="page-title">Welcome, {user.name}</h1>
+          <div className="page-subtitle">
+            <span>{today}</span>
+            <span className={`live-pill ${connected ? "" : "polling"}`}>
+              {connected ? (
+                <>
+                  <span className="live-dot" /> Live updates active
+                </>
+              ) : (
+                <>
+                  <RefreshCw size={11} /> Auto-syncing
+                </>
+              )}
+            </span>
+          </div>
         </div>
-        <button
-          onClick={() => setBookOpen(true)}
-          style={{
-            background: "#1e3a5f",
-            color: "#fff",
-            border: "none",
-            borderRadius: "8px",
-            padding: "10px 20px",
-            fontWeight: 600,
-            fontSize: "14px",
-          }}
-        >
-          + Book Appointment
+        <button className="btn btn-primary" onClick={() => setBookOpen(true)}>
+          <Plus size={16} /> Book Appointment
         </button>
       </div>
 
+      {/* Live Queue Ticket Card */}
       {activeAppt && (
-        <div style={{ ...cardStyle, borderLeft: "4px solid #3b82f6" }}>
-          <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px", color: "#1a202c" }}>
-            Your Queue Status Today
-          </h2>
+        <div
+          className="card"
+          style={{
+            background: "linear-gradient(135deg, var(--brand-900) 0%, var(--brand-800) 100%)",
+            color: "#fff",
+            borderColor: "transparent",
+            boxShadow: "var(--shadow-md)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", flexWrap: "wrap", gap: "8px" }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", opacity: 0.78 }}>
+              Today&apos;s Active Queue Pass
+            </span>
+            <span className="badge" style={{ background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+              {statusBadge[activeAppt.status]?.label || activeAppt.status}
+            </span>
+          </div>
+
           <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "center" }}>
-            <div style={{ textAlign: "center", minWidth: "90px" }}>
-              <div style={{ fontSize: "42px", fontWeight: 800, color: activeAppt.status === "in_consultation" ? "#276749" : "#3b82f6" }}>
+            <div
+              style={{
+                background: "rgba(255,255,255,0.1)",
+                border: "1px solid rgba(255,255,255,0.18)",
+                borderRadius: "var(--radius-md)",
+                padding: "16px 22px",
+                textAlign: "center",
+                minWidth: "120px",
+              }}
+            >
+              <div className="mono tabular" style={{ fontSize: "38px", fontWeight: 800, color: "#5eead4", lineHeight: 1 }}>
                 {activeAppt.status === "in_consultation" ? "NOW" : `#${activeAppt.queue_position}`}
               </div>
-              <div style={{ fontSize: "12px", color: "#718096" }}>
+              <div style={{ fontSize: "11.5px", opacity: 0.8, marginTop: "6px" }}>
                 {activeAppt.status === "in_consultation" ? "In Consultation" : "Queue Position"}
               </div>
             </div>
+
             <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
               {activeAppt.doctor_name && (
-                <div style={{ fontSize: "14px", color: "#2d3748" }}>
-                  <strong>Doctor:</strong> {activeAppt.doctor_name}
-                  {activeAppt.doctor_specialization ? ` (${activeAppt.doctor_specialization})` : ""}
+                <div style={{ fontSize: "17px", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Stethoscope size={17} color="#5eead4" />
+                  {activeAppt.doctor_name}
+                  {activeAppt.doctor_specialization ? ` · ${activeAppt.doctor_specialization}` : ""}
                 </div>
               )}
-              <div style={{ fontSize: "14px", color: "#4a5568" }}>
-                <strong>Problem:</strong> {activeAppt.problem_description}
+              <div style={{ fontSize: "14px", opacity: 0.9 }}>
+                {activeAppt.problem_description}
               </div>
-              <div style={{ fontSize: "14px", color: "#4a5568" }}>
-                <strong>Time Slot:</strong> {activeAppt.time_slot?.start} – {activeAppt.time_slot?.end}
-              </div>
-              <div style={{ fontSize: "14px" }}>
-                <strong>Status:</strong>{" "}
-                <span
-                  style={{
-                    background: statusBadge[activeAppt.status]?.bg || "#edf2f7",
-                    color: statusBadge[activeAppt.status]?.color || "#4a5568",
-                    padding: "2px 10px",
-                    borderRadius: "12px",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                  }}
-                >
-                  {statusBadge[activeAppt.status]?.label || activeAppt.status}
+              <div style={{ fontSize: "13px", opacity: 0.78, display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <Clock size={13} /> {activeAppt.time_slot?.start} – {activeAppt.time_slot?.end}
                 </span>
+                <span className="mono">Token #{activeAppt.appointment_number}</span>
               </div>
             </div>
+
             {activeAppt.status === "pending" && (
-              <button
-                onClick={() => handleConfirm(activeAppt._id)}
-                style={{
-                  background: "#38a169",
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: "7px",
-                  padding: "9px 16px",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                }}
-              >
-                Confirm Arrival
+              <button className="btn btn-emerald" onClick={() => handleConfirm(activeAppt._id)}>
+                <CheckCircle2 size={15} /> Confirm Arrival
               </button>
             )}
           </div>
         </div>
       )}
 
+      {/* Notifications */}
       {notifications.length > 0 && (
-        <div style={cardStyle}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: 600, color: "#1a202c" }}>
-              Notifications {unreadCount > 0 ? `(${unreadCount} unread)` : ""}
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              <Bell size={17} color="var(--brand-600)" />
+              Notifications
+              {unreadCount > 0 && (
+                <span className="badge" style={{ background: "var(--brand-50)", color: "var(--brand-800)" }}>
+                  {unreadCount} unread
+                </span>
+              )}
             </h2>
             {unreadCount > 0 && (
-              <button
-                onClick={handleMarkRead}
-                style={{
-                  background: "#edf2f7",
-                  color: "#4a5568",
-                  border: "none",
-                  borderRadius: "6px",
-                  padding: "5px 10px",
-                  fontSize: "12px",
-                  fontWeight: 500,
-                }}
-              >
+              <button className="btn btn-ghost btn-sm" onClick={handleMarkRead}>
                 Mark all read
               </button>
             )}
@@ -436,34 +410,45 @@ export default function PatientDashboard() {
               <div
                 key={n.id}
                 style={{
-                  background: n.read ? "#f7fafc" : "#ebf8ff",
-                  border: `1px solid ${n.read ? "#e2e8f0" : "#bee3f8"}`,
-                  borderRadius: "8px",
+                  background: n.read ? "var(--bg-subtle)" : "var(--brand-50)",
+                  border: `1px solid ${n.read ? "var(--border)" : "var(--brand-100)"}`,
+                  borderRadius: "var(--radius-sm)",
                   padding: "10px 14px",
-                  fontSize: "14px",
-                  color: n.read ? "#4a5568" : "#2c5282",
+                  fontSize: "13.5px",
+                  color: n.read ? "var(--ink-500)" : "var(--brand-900)",
                   display: "flex",
                   justifyContent: "space-between",
+                  alignItems: "center",
                   gap: "12px",
                 }}
               >
-                <span>{n.text}</span>
-                <span style={{ fontSize: "12px", opacity: 0.7, whiteSpace: "nowrap" }}>{n.time}</span>
+                <span style={{ fontWeight: n.read ? 400 : 600 }}>{n.text}</span>
+                <span className="mono" style={{ fontSize: "11.5px", opacity: 0.7, whiteSpace: "nowrap" }}>
+                  {n.time}
+                </span>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      <div style={cardStyle}>
-        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "16px", color: "#1a202c" }}>
-          All Appointments
-        </h2>
+      {/* All Appointments */}
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title">
+            <Calendar size={17} color="var(--brand-600)" /> All Appointments
+          </h2>
+          <span style={{ fontSize: "12.5px", color: "var(--ink-400)" }}>
+            {appointments.length} total
+          </span>
+        </div>
 
-        {loading && <p style={{ color: "#718096" }}>Loading...</p>}
-        {error && <p style={{ color: "#e53e3e" }}>{error}</p>}
+        {loading && <p style={{ color: "var(--ink-500)", fontSize: "14px" }}>Loading appointments...</p>}
+        {error && <div className="alert-error">{error}</div>}
         {!loading && appointments.length === 0 && (
-          <p style={{ color: "#718096", fontSize: "14px" }}>No appointments yet. Book one above!</p>
+          <p style={{ color: "var(--ink-500)", fontSize: "14px" }}>
+            No appointments yet. Click &ldquo;Book Appointment&rdquo; above to get started.
+          </p>
         )}
 
         {appointments.map((appt) => {
@@ -473,79 +458,44 @@ export default function PatientDashboard() {
             <div
               key={appt._id}
               style={{
-                border: "1px solid #e2e8f0",
-                borderRadius: "10px",
-                padding: "14px 18px",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius-md)",
+                padding: "16px 18px",
                 marginBottom: "10px",
+                background: "var(--bg-subtle)",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "12px",
-                  flexWrap: "wrap",
-                }}
-              >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: "14px", color: "#1a202c" }}>
+                  <div style={{ fontWeight: 700, fontSize: "14.5px", color: "var(--ink-900)" }}>
                     {appt.appointment_date} &nbsp;·&nbsp; {appt.time_slot?.start}–{appt.time_slot?.end}
                     {appt.doctor_name ? ` · ${appt.doctor_name}` : ""}
                   </div>
-                  <div style={{ fontSize: "13px", color: "#718096", marginTop: "3px" }}>
+                  <div style={{ fontSize: "13.5px", color: "var(--ink-500)", marginTop: "3px" }}>
                     {appt.problem_description}
                     {appt.doctor_specialization ? ` (${appt.doctor_specialization})` : ""}
                   </div>
-                  <div style={{ fontSize: "12px", color: "#a0aec0", marginTop: "2px" }}>
-                    Queue #{appt.queue_position} &nbsp;·&nbsp; Appt #{appt.appointment_number}
+                  <div className="mono tabular" style={{ fontSize: "12px", color: "var(--ink-400)", marginTop: "4px" }}>
+                    Queue #{appt.queue_position} &nbsp;·&nbsp; Token #{appt.appointment_number}
                   </div>
                 </div>
 
-                <span
-                  style={{
-                    background: badge.bg || "#edf2f7",
-                    color: badge.color || "#4a5568",
-                    padding: "4px 12px",
-                    borderRadius: "16px",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                  }}
-                >
+                <span className="badge" style={{ background: badge.bg || "var(--bg-muted)", color: badge.color || "var(--ink-700)" }}>
                   {badge.label || appt.status}
                 </span>
 
                 {isActive && (
                   <div style={{ display: "flex", gap: "8px" }}>
                     <button
+                      className="btn btn-secondary btn-sm"
                       onClick={() => {
                         setRescheduleTarget(appt);
                         setRescheduleOpen(true);
                       }}
-                      style={{
-                        background: "#edf2f7",
-                        color: "#4a5568",
-                        border: "none",
-                        borderRadius: "6px",
-                        padding: "6px 12px",
-                        fontSize: "12px",
-                        fontWeight: 500,
-                      }}
                     >
                       Reschedule
                     </button>
-                    <button
-                      onClick={() => setCancelTarget(appt._id)}
-                      style={{
-                        background: "#fff5f5",
-                        color: "#c53030",
-                        border: "1px solid #fed7d7",
-                        borderRadius: "6px",
-                        padding: "6px 12px",
-                        fontSize: "12px",
-                        fontWeight: 500,
-                      }}
-                    >
+                    <button className="btn btn-danger btn-sm" onClick={() => setCancelTarget(appt._id)}>
                       Cancel
                     </button>
                   </div>
@@ -555,12 +505,16 @@ export default function PatientDashboard() {
               {(appt.consultation_notes || appt.prescription || appt.skip_reason) && (
                 <div
                   style={{
-                    marginTop: "10px",
-                    padding: "10px 12px",
-                    background: "#f7fafc",
-                    borderRadius: "8px",
+                    marginTop: "12px",
+                    padding: "12px 14px",
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--radius-sm)",
                     fontSize: "13px",
-                    color: "#2d3748",
+                    color: "var(--ink-700)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "4px",
                   }}
                 >
                   {appt.skip_reason && (
@@ -569,13 +523,16 @@ export default function PatientDashboard() {
                     </div>
                   )}
                   {appt.consultation_notes && (
-                    <div>
-                      <strong>Doctor Notes:</strong> {appt.consultation_notes}
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: "6px" }}>
+                      <FileText size={14} color="var(--brand-600)" style={{ marginTop: "3px", flexShrink: 0 }} />
+                      <span>
+                        <strong>Doctor Notes:</strong> {appt.consultation_notes}
+                      </span>
                     </div>
                   )}
                   {appt.prescription && (
-                    <div style={{ marginTop: "4px" }}>
-                      <strong>Prescription:</strong> {appt.prescription}
+                    <div>
+                      <strong>Prescription (Rx):</strong> {appt.prescription}
                     </div>
                   )}
                 </div>
@@ -589,13 +546,11 @@ export default function PatientDashboard() {
       <Modal isOpen={bookOpen} onClose={() => setBookOpen(false)} title="Book New Appointment" size="md">
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-              Select Doctor (optional)
-            </label>
+            <label className="field-label">Select Doctor (optional)</label>
             <select
+              className="select"
               value={bookForm.doctor_id}
               onChange={(e) => setBookForm((p) => ({ ...p, doctor_id: e.target.value }))}
-              style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px", background: "#fff" }}
             >
               <option value="">Auto-assign best available doctor based on symptoms</option>
               {doctors
@@ -607,88 +562,62 @@ export default function PatientDashboard() {
                 ))}
             </select>
             {selectedDoc?.available_slots?.length > 0 && (
-              <p style={{ fontSize: "12px", color: "#4a5568", marginTop: "4px" }}>
-                Available hours:{" "}
-                {selectedDoc.available_slots.map((s) => `${s.start}–${s.end}`).join(", ")}
+              <p style={{ fontSize: "12px", color: "var(--ink-500)", marginTop: "5px" }}>
+                Available hours: {selectedDoc.available_slots.map((s) => `${s.start}–${s.end}`).join(", ")}
               </p>
             )}
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-              Describe your problem / symptoms
-            </label>
+            <label className="field-label">Describe your problem / symptoms</label>
             <textarea
+              className="textarea"
               value={bookForm.problem_description}
               onChange={(e) => setBookForm((p) => ({ ...p, problem_description: e.target.value }))}
               rows={3}
               placeholder="e.g. Chest pain, headache, skin rash..."
-              style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px", resize: "vertical" }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-              Appointment Date
-            </label>
+            <label className="field-label">Appointment Date</label>
             <input
+              className="input"
               type="date"
               value={bookForm.appointment_date}
               min={today}
               onChange={(e) => setBookForm((p) => ({ ...p, appointment_date: e.target.value }))}
-              style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px" }}
             />
           </div>
 
-          <div style={{ display: "flex", gap: "12px" }}>
-            <div style={{ flex: 1 }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-                Start Time
-              </label>
+          <div className="form-grid-2">
+            <div>
+              <label className="field-label">Start Time</label>
               <input
+                className="input"
                 type="time"
                 value={bookForm.time_slot.start}
                 onChange={(e) =>
                   setBookForm((p) => ({ ...p, time_slot: { ...p.time_slot, start: e.target.value } }))
                 }
-                style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px" }}
               />
             </div>
-            <div style={{ flex: 1 }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-                End Time
-              </label>
+            <div>
+              <label className="field-label">End Time</label>
               <input
+                className="input"
                 type="time"
                 value={bookForm.time_slot.end}
                 onChange={(e) =>
                   setBookForm((p) => ({ ...p, time_slot: { ...p.time_slot, end: e.target.value } }))
                 }
-                style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px" }}
               />
             </div>
           </div>
 
-          {bookError && (
-            <div style={{ background: "#fff5f5", border: "1px solid #fed7d7", borderRadius: "7px", padding: "10px", fontSize: "13px", color: "#c53030" }}>
-              {bookError}
-            </div>
-          )}
+          {bookError && <div className="alert-error">{bookError}</div>}
 
-          <button
-            onClick={handleBook}
-            disabled={bookLoading}
-            style={{
-              background: bookLoading ? "#a0aec0" : "#1e3a5f",
-              color: "#fff",
-              border: "none",
-              borderRadius: "8px",
-              padding: "12px",
-              fontWeight: 600,
-              fontSize: "15px",
-              marginTop: "4px",
-            }}
-          >
+          <button className="btn btn-primary btn-lg" onClick={handleBook} disabled={bookLoading}>
             {bookLoading ? "Booking..." : "Confirm Booking"}
           </button>
         </div>
@@ -696,20 +625,14 @@ export default function PatientDashboard() {
 
       {/* Cancel Modal */}
       <Modal isOpen={!!cancelTarget} onClose={() => setCancelTarget(null)} title="Cancel Appointment" size="sm">
-        <p style={{ color: "#4a5568", fontSize: "14px", marginBottom: "20px" }}>
+        <p style={{ color: "var(--ink-500)", fontSize: "14px", marginBottom: "20px" }}>
           Are you sure you want to cancel this appointment? This cannot be undone.
         </p>
         <div style={{ display: "flex", gap: "10px" }}>
-          <button
-            onClick={handleCancelConfirm}
-            style={{ flex: 1, background: "#e53e3e", color: "#fff", border: "none", borderRadius: "7px", padding: "11px", fontWeight: 600 }}
-          >
+          <button className="btn btn-danger-solid" style={{ flex: 1 }} onClick={handleCancelConfirm}>
             Yes, Cancel
           </button>
-          <button
-            onClick={() => setCancelTarget(null)}
-            style={{ flex: 1, background: "#edf2f7", color: "#4a5568", border: "none", borderRadius: "7px", padding: "11px", fontWeight: 600 }}
-          >
+          <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setCancelTarget(null)}>
             Keep It
           </button>
         </div>
@@ -728,23 +651,20 @@ export default function PatientDashboard() {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-              New Date
-            </label>
+            <label className="field-label">New Date</label>
             <input
+              className="input"
               type="date"
               value={rescheduleForm.new_date}
               min={today}
               onChange={(e) => setRescheduleForm((p) => ({ ...p, new_date: e.target.value }))}
-              style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px" }}
             />
           </div>
-          <div style={{ display: "flex", gap: "12px" }}>
-            <div style={{ flex: 1 }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-                Start Time
-              </label>
+          <div className="form-grid-2">
+            <div>
+              <label className="field-label">Start Time</label>
               <input
+                className="input"
                 type="time"
                 value={rescheduleForm.new_time_slot.start}
                 onChange={(e) =>
@@ -753,14 +673,12 @@ export default function PatientDashboard() {
                     new_time_slot: { ...p.new_time_slot, start: e.target.value },
                   }))
                 }
-                style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px" }}
               />
             </div>
-            <div style={{ flex: 1 }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#4a5568", marginBottom: "6px" }}>
-                End Time
-              </label>
+            <div>
+              <label className="field-label">End Time</label>
               <input
+                className="input"
                 type="time"
                 value={rescheduleForm.new_time_slot.end}
                 onChange={(e) =>
@@ -769,30 +687,13 @@ export default function PatientDashboard() {
                     new_time_slot: { ...p.new_time_slot, end: e.target.value },
                   }))
                 }
-                style={{ width: "100%", border: "1px solid #e2e8f0", borderRadius: "7px", padding: "10px", fontSize: "14px" }}
               />
             </div>
           </div>
 
-          {rescheduleError && (
-            <div style={{ background: "#fff5f5", border: "1px solid #fed7d7", borderRadius: "7px", padding: "10px", fontSize: "13px", color: "#c53030" }}>
-              {rescheduleError}
-            </div>
-          )}
+          {rescheduleError && <div className="alert-error">{rescheduleError}</div>}
 
-          <button
-            onClick={handleReschedule}
-            disabled={rescheduleLoading}
-            style={{
-              background: rescheduleLoading ? "#a0aec0" : "#1e3a5f",
-              color: "#fff",
-              border: "none",
-              borderRadius: "8px",
-              padding: "12px",
-              fontWeight: 600,
-              fontSize: "15px",
-            }}
-          >
+          <button className="btn btn-primary btn-lg" onClick={handleReschedule} disabled={rescheduleLoading}>
             {rescheduleLoading ? "Rescheduling..." : "Confirm Reschedule"}
           </button>
         </div>

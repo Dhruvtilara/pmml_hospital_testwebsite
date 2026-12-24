@@ -1,4 +1,5 @@
 import { useState, useContext } from "react";
+import { KeyRound, UserCheck } from "lucide-react";
 import { AppContext } from "../context/appContextValue.js";
 import * as api from "../api/index.js";
 
@@ -34,103 +35,64 @@ export default function Profile() {
     }
   };
 
-  const inputStyle = {
-    width: "100%",
-    border: "1px solid #e2e8f0",
-    borderRadius: "8px",
-    padding: "10px 12px",
-    fontSize: "14px",
-  };
-  const labelStyle = {
-    display: "block",
-    fontSize: "13px",
-    fontWeight: 600,
-    color: "#4a5568",
-    marginBottom: "6px",
-  };
-
   return (
-    <div style={{ padding: "28px 24px", maxWidth: "600px", margin: "0 auto" }}>
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid #e2e8f0",
-          borderRadius: "12px",
-          padding: "28px",
-          boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-        }}
-      >
-        <h1 style={{ fontSize: "22px", fontWeight: 700, color: "#1a202c", marginBottom: "4px" }}>
-          My Profile
-        </h1>
-        <p style={{ fontSize: "13px", color: "#718096", marginBottom: "20px" }}>
-          {user?.email} · Role: <strong>{user?.role?.replace("_", " ")}</strong>
-        </p>
+    <div className="page-shell-narrow" style={{ maxWidth: "620px" }}>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <UserCheck size={23} color="var(--brand-800)" /> Account Profile
+          </h1>
+          <p className="page-subtitle">
+            {user?.email} &nbsp;·&nbsp; Role:{" "}
+            <strong style={{ textTransform: "capitalize" }}>{user?.role?.replace("_", " ")}</strong>
+          </p>
+        </div>
+      </div>
 
+      <div className="card">
         {message && (
-          <div
-            style={{
-              padding: "10px 14px",
-              borderRadius: "8px",
-              marginBottom: "16px",
-              fontSize: "13px",
-              background: message.type === "success" ? "#f0fff4" : "#fff5f5",
-              color: message.type === "success" ? "#276749" : "#c53030",
-              border: `1px solid ${message.type === "success" ? "#9ae6b4" : "#feb2b2"}`,
-            }}
-          >
+          <div className={message.type === "success" ? "alert-success" : "alert-error"} style={{ marginBottom: "16px" }}>
             {message.text}
           </div>
         )}
 
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div>
-            <label style={labelStyle}>Full Name</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} required style={inputStyle} />
+            <label className="field-label">Full Name</label>
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div>
-            <label style={labelStyle}>Phone</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} style={inputStyle} />
+            <label className="field-label">Phone Number</label>
+            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
 
-          <hr style={{ border: "none", borderTop: "1px solid #edf2f7", margin: "4px 0" }} />
-          <p style={{ fontSize: "13px", fontWeight: 600, color: "#2d3748" }}>
-            Change Password (optional)
-          </p>
-
-          <div>
-            <label style={labelStyle}>Current Password</label>
-            <input
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              style={inputStyle}
-            />
-          </div>
-          <div>
-            <label style={labelStyle}>New Password (min 6 chars)</label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              style={inputStyle}
-            />
+          <hr style={{ border: "none", borderTop: "1px solid var(--border)", margin: "4px 0" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: "7px", fontSize: "13.5px", fontWeight: 700, color: "var(--ink-700)" }}>
+            <KeyRound size={15} color="var(--brand-600)" /> Change Password (optional)
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              background: loading ? "#a0aec0" : "#1e3a5f",
-              color: "#fff",
-              border: "none",
-              borderRadius: "8px",
-              padding: "12px",
-              fontWeight: 600,
-              fontSize: "15px",
-              marginTop: "6px",
-            }}
-          >
+          <div className="form-grid-2">
+            <div>
+              <label className="field-label">Current Password</label>
+              <input
+                className="input"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="field-label">New Password (min 6 chars)</label>
+              <input
+                className="input"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <button type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ marginTop: "4px" }}>
             {loading ? "Saving..." : "Save Profile"}
           </button>
         </form>

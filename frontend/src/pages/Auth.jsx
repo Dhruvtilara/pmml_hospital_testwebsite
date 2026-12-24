@@ -1,5 +1,6 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { Activity, ArrowRight, Lock, Mail, Phone, ShieldCheck, User } from "lucide-react";
 import { AppContext } from "../context/appContextValue.js";
 import * as api from "../api/index.js";
 
@@ -11,30 +12,19 @@ const roleHome = {
   admin: "/dashboard",
 };
 
-const inputStyle = {
-  width: "100%",
-  border: "1px solid #e2e8f0",
-  borderRadius: "8px",
-  padding: "11px 14px",
-  fontSize: "15px",
-  outline: "none",
-  background: "#f7fafc",
-  transition: "border-color 0.15s",
-};
-
-const labelStyle = {
-  display: "block",
-  fontSize: "13px",
-  fontWeight: 600,
-  color: "#4a5568",
-  marginBottom: "6px",
-};
+const DEMO_ACCOUNTS = [
+  { label: "Patient", email: "patient1@pmml.local", pass: "patient123" },
+  { label: "Doctor", email: "doctor1@pmml.local", pass: "doctor123" },
+  { label: "Front Desk", email: "staff@pmml.local", pass: "staff123" },
+  { label: "Queue Mgr", email: "manager@pmml.local", pass: "manager123" },
+  { label: "Admin", email: "admin@pmml.local", pass: "admin123" },
+];
 
 export default function Auth() {
   const { login } = useContext(AppContext);
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState("login"); // "login" | "register"
+  const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "" });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -44,7 +34,14 @@ export default function Auth() {
     setError(null);
   };
 
-  const handleSubmit = async () => {
+  const handleDemoFill = (acct) => {
+    setMode("login");
+    setForm({ name: "", email: acct.email, password: acct.pass, phone: "" });
+    setError(null);
+  };
+
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
     setError(null);
     setLoading(true);
     try {
@@ -73,201 +70,237 @@ export default function Auth() {
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") handleSubmit();
-  };
-
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "linear-gradient(135deg, #1e3a5f 0%, #2d6a9f 100%)",
-        padding: "20px",
-      }}
-    >
-      <div
+    <div className="auth-split">
+      {/* Left Brand / Clinical Context Panel */}
+      <aside
+        className="auth-aside"
         style={{
-          background: "#fff",
-          borderRadius: "16px",
-          padding: "40px 36px",
-          width: "100%",
-          maxWidth: "420px",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.25)",
+          background: "linear-gradient(155deg, var(--brand-900) 0%, var(--brand-800) 55%, var(--brand-600) 100%)",
+          color: "#fff",
+          padding: "48px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
         }}
       >
-        {/* Logo / Title */}
-        <div style={{ textAlign: "center", marginBottom: "28px" }}>
-          <div
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", fontWeight: 800, fontSize: "19px" }}>
+          <span
             style={{
+              width: "38px",
+              height: "38px",
+              borderRadius: "10px",
+              background: "rgba(255,255,255,0.16)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              width: "56px",
-              height: "56px",
-              background: "#1e3a5f",
-              borderRadius: "14px",
-              marginBottom: "12px",
             }}
           >
-            <span style={{ color: "#fff", fontSize: "24px" }}>🏥</span>
-          </div>
-          <h1 style={{ fontSize: "22px", fontWeight: 700, color: "#1a202c" }}>
-            PMML Hospital
-          </h1>
-          <p style={{ color: "#718096", fontSize: "14px", marginTop: "4px" }}>
-            {mode === "login" ? "Sign in to your account" : "Create a patient account"}
+            <Activity size={20} color="#5eead4" />
+          </span>
+          PMML Hospital
+        </div>
+
+        <div style={{ maxWidth: "430px" }}>
+          <h2 style={{ fontSize: "34px", fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.15, marginBottom: "14px" }}>
+            Coordinate care without waiting-room guesswork.
+          </h2>
+          <p style={{ fontSize: "15px", opacity: 0.85, lineHeight: 1.65, marginBottom: "28px" }}>
+            Unified access for patients, front desk coordinators, queue managers, physicians, and hospital administrators.
           </p>
-        </div>
 
-        {/* Toggle Tabs */}
-        <div
-          style={{
-            display: "flex",
-            background: "#f0f4f8",
-            borderRadius: "8px",
-            padding: "4px",
-            marginBottom: "24px",
-          }}
-        >
-          {["login", "register"].map((m) => (
-            <button
-              key={m}
-              onClick={() => {
-                setMode(m);
-                setError(null);
-              }}
-              style={{
-                flex: 1,
-                padding: "8px",
-                border: "none",
-                borderRadius: "6px",
-                background: mode === m ? "#fff" : "transparent",
-                fontWeight: mode === m ? 600 : 400,
-                fontSize: "14px",
-                color: mode === m ? "#1a202c" : "#718096",
-                boxShadow: mode === m ? "0 1px 4px rgba(0,0,0,0.1)" : "none",
-                transition: "all 0.15s",
-              }}
-            >
-              {m === "login" ? "Login" : "Register"}
-            </button>
-          ))}
-        </div>
-
-        {/* Form Fields */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {mode === "register" && (
-            <div>
-              <label style={labelStyle}>Full Name</label>
-              <input
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                onKeyDown={handleKeyDown}
-                placeholder="Rahul Sharma"
-                style={inputStyle}
-              />
-            </div>
-          )}
-
-          <div>
-            <label style={labelStyle}>Email Address</label>
-            <input
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              placeholder="you@example.com"
-              style={inputStyle}
-            />
-          </div>
-
-          <div>
-            <label style={labelStyle}>Password</label>
-            <input
-              name="password"
-              type="password"
-              value={form.password}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              placeholder="••••••••"
-              style={inputStyle}
-            />
-          </div>
-
-          {mode === "register" && (
-            <div>
-              <label style={labelStyle}>Phone (optional)</label>
-              <input
-                name="phone"
-                value={form.phone}
-                onChange={handleChange}
-                onKeyDown={handleKeyDown}
-                placeholder="9876543210"
-                style={inputStyle}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Error */}
-        {error && (
           <div
             style={{
-              background: "#fff5f5",
-              border: "1px solid #feb2b2",
-              borderRadius: "8px",
-              padding: "10px 14px",
-              fontSize: "13px",
-              color: "#c53030",
-              marginTop: "16px",
+              background: "rgba(255,255,255,0.1)",
+              border: "1px solid rgba(255,255,255,0.16)",
+              borderRadius: "var(--radius-md)",
+              padding: "16px 18px",
             }}
           >
-            {error}
+            <div style={{ fontSize: "11.5px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", opacity: 0.78, marginBottom: "10px" }}>
+              Quick-Fill Seeded Demo Accounts
+            </div>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              {DEMO_ACCOUNTS.map((acct) => (
+                <button
+                  key={acct.label}
+                  type="button"
+                  onClick={() => handleDemoFill(acct)}
+                  style={{
+                    background: "rgba(255,255,255,0.15)",
+                    color: "#fff",
+                    border: "1px solid rgba(255,255,255,0.22)",
+                    borderRadius: "999px",
+                    padding: "5px 12px",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                  }}
+                >
+                  {acct.label}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
+        </div>
 
-        {/* Submit */}
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12.5px", opacity: 0.8 }}>
+          <ShieldCheck size={15} color="#5eead4" />
+          Protected by JWT authentication &amp; role-based access control
+        </div>
+      </aside>
+
+      {/* Right Auth Form */}
+      <main
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "32px 24px",
+          background: "var(--bg-canvas)",
+        }}
+      >
+        <div
           style={{
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--radius-xl)",
+            padding: "36px 32px",
             width: "100%",
-            background: loading ? "#a0aec0" : "#1e3a5f",
-            color: "#fff",
-            border: "none",
-            borderRadius: "8px",
-            padding: "13px",
-            fontSize: "15px",
-            fontWeight: 600,
-            marginTop: "20px",
-            transition: "background 0.15s",
+            maxWidth: "430px",
+            boxShadow: "var(--shadow-md)",
           }}
         >
-          {loading
-            ? "Please wait..."
-            : mode === "login"
-            ? "Sign In"
-            : "Create Account"}
-        </button>
+          <div style={{ marginBottom: "24px" }}>
+            <h1 style={{ fontSize: "24px", fontWeight: 800, color: "var(--ink-900)", letterSpacing: "-0.02em" }}>
+              PMML Hospital
+            </h1>
+            <p style={{ color: "var(--ink-500)", fontSize: "13.5px", marginTop: "4px" }}>
+              {mode === "login" ? "Sign in to access your portal" : "Register a new patient account"}
+            </p>
+          </div>
 
-        {mode === "register" && (
-          <p
+          {/* Toggle Tabs */}
+          <div
             style={{
-              textAlign: "center",
-              fontSize: "12px",
-              color: "#718096",
-              marginTop: "14px",
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              background: "var(--bg-muted)",
+              borderRadius: "var(--radius-sm)",
+              padding: "4px",
+              marginBottom: "22px",
             }}
           >
-            Staff and doctor accounts are created by the Admin.
-          </p>
-        )}
-      </div>
+            {["login", "register"].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setError(null);
+                }}
+                style={{
+                  padding: "8px",
+                  border: "none",
+                  borderRadius: "6px",
+                  background: mode === m ? "var(--bg-surface)" : "transparent",
+                  fontWeight: mode === m ? 700 : 500,
+                  fontSize: "13.5px",
+                  color: mode === m ? "var(--ink-900)" : "var(--ink-500)",
+                  boxShadow: mode === m ? "var(--shadow-xs)" : "none",
+                }}
+              >
+                {m === "login" ? "Login" : "Register"}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
+            {mode === "register" && (
+              <div>
+                <label className="field-label">Full Name</label>
+                <div style={{ position: "relative" }}>
+                  <User size={15} color="var(--ink-400)" style={{ position: "absolute", left: "12px", top: "13px" }} />
+                  <input
+                    className="input"
+                    name="name"
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder="Rahul Sharma"
+                    style={{ paddingLeft: "36px" }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="field-label">Email Address</label>
+              <div style={{ position: "relative" }}>
+                <Mail size={15} color="var(--ink-400)" style={{ position: "absolute", left: "12px", top: "13px" }} />
+                <input
+                  className="input"
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="you@pmml.local"
+                  style={{ paddingLeft: "36px" }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="field-label">Password</label>
+              <div style={{ position: "relative" }}>
+                <Lock size={15} color="var(--ink-400)" style={{ position: "absolute", left: "12px", top: "13px" }} />
+                <input
+                  className="input"
+                  name="password"
+                  type="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="••••••••"
+                  style={{ paddingLeft: "36px" }}
+                />
+              </div>
+            </div>
+
+            {mode === "register" && (
+              <div>
+                <label className="field-label">Phone (optional)</label>
+                <div style={{ position: "relative" }}>
+                  <Phone size={15} color="var(--ink-400)" style={{ position: "absolute", left: "12px", top: "13px" }} />
+                  <input
+                    className="input"
+                    name="phone"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="+91 9876543210"
+                    style={{ paddingLeft: "36px" }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {error && <div className="alert-error">{error}</div>}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-primary btn-lg"
+              style={{ width: "100%", marginTop: "6px" }}
+            >
+              {loading ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+              {!loading && <ArrowRight size={16} />}
+            </button>
+          </form>
+
+          {mode === "register" && (
+            <p style={{ textAlign: "center", fontSize: "12px", color: "var(--ink-400)", marginTop: "14px" }}>
+              Staff and doctor accounts are provisioned by the system Admin.
+            </p>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

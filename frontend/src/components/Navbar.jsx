@@ -1,5 +1,6 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Activity, LogOut, Menu, X } from "lucide-react";
 import { AppContext } from "../context/appContextValue.js";
 
 const navLinks = {
@@ -36,90 +37,137 @@ export default function Navbar() {
   const { user, logout } = useContext(AppContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (!user) return null;
 
   const links = navLinks[user.role] || [];
+  const initials = (user.name || "U")
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleLogout = () => {
+    setMenuOpen(false);
     logout();
     navigate("/auth");
   };
 
   return (
-    <nav
-      style={{
-        background: "#1e3a5f",
-        color: "#fff",
-        padding: "0 24px",
-        height: "60px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-      }}
-    >
-      <Link to="/" style={{ fontWeight: 700, fontSize: "18px", letterSpacing: "0.5px", color: "#fff" }}>
-        PMML Hospital
-      </Link>
+    <>
+      <nav className="topbar">
+        <Link to="/" className="topbar-brand">
+          <span className="topbar-mark">
+            <Activity size={18} />
+          </span>
+          <span>PMML Hospital</span>
+        </Link>
 
-      <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-        {links.map((link) => {
-          const active = location.pathname === link.to;
-          return (
-            <Link
-              key={link.to}
-              to={link.to}
+        <div className="topbar-links topbar-links-desktop">
+          {links.map((link) => {
+            const active = location.pathname === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`topbar-link ${active ? "active" : ""}`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <span
               style={{
-                padding: "6px 14px",
-                borderRadius: "6px",
-                fontSize: "14px",
-                fontWeight: active ? 600 : 400,
-                background: active ? "rgba(255,255,255,0.15)" : "transparent",
-                color: "#fff",
-                transition: "background 0.15s",
+                width: "30px",
+                height: "30px",
+                borderRadius: "50%",
+                background: "rgba(255,255,255,0.18)",
+                fontSize: "11.5px",
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              {link.label}
-            </Link>
-          );
-        })}
-      </div>
+              {initials}
+            </span>
+            <span style={{ fontSize: "13px", fontWeight: 600 }}>{user.name}</span>
+            <span
+              style={{
+                background: "rgba(94, 234, 212, 0.16)",
+                color: "#99f6e4",
+                border: "1px solid rgba(94, 234, 212, 0.3)",
+                padding: "2px 9px",
+                borderRadius: "999px",
+                fontSize: "11px",
+                fontWeight: 600,
+                textTransform: "capitalize",
+              }}
+            >
+              {user.role?.replace("_", " ")}
+            </span>
+          </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-        <span style={{ fontSize: "14px", opacity: 0.9 }}>
-          {user.name}
-          <span
+          <button
+            onClick={handleLogout}
             style={{
-              marginLeft: "8px",
-              background: "rgba(255,255,255,0.2)",
-              padding: "2px 8px",
-              borderRadius: "12px",
-              fontSize: "11px",
-              textTransform: "capitalize",
+              background: "rgba(255,255,255,0.12)",
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.22)",
+              borderRadius: "8px",
+              padding: "6px 12px",
+              fontSize: "12.5px",
+              fontWeight: 600,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
             }}
           >
-            {user.role?.replace("_", " ")}
-          </span>
-        </span>
-        <button
-          onClick={handleLogout}
+            <LogOut size={13} /> Logout
+          </button>
+
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="Toggle navigation"
+            className="topbar-menu-btn"
+          >
+            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </nav>
+
+      {menuOpen && (
+        <div
           style={{
-            background: "rgba(255,255,255,0.15)",
-            color: "#fff",
-            border: "1px solid rgba(255,255,255,0.3)",
-            borderRadius: "6px",
-            padding: "5px 14px",
-            fontSize: "13px",
-            fontWeight: 500,
+            background: "var(--brand-900)",
+            padding: "10px 20px 16px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            borderBottom: "1px solid rgba(255,255,255,0.12)",
           }}
         >
-          Logout
-        </button>
-      </div>
-    </nav>
+          {links.map((link) => {
+            const active = location.pathname === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setMenuOpen(false)}
+                className={`topbar-link ${active ? "active" : ""}`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }
